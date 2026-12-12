@@ -2,9 +2,13 @@
 /* eslint-disable */
 import { createApi } from "@feltdb/feltkit/client";
 import type * as app_module from "../app.js";
-import type * as inbox_module from "../inbox.js";
-import type * as projects_module from "../projects.js";
-import type * as tasks_module from "../tasks.js";
+import type * as catalog_module from "../catalog.js";
+import type * as home_module from "../home.js";
+import type * as imports_module from "../imports.js";
+import type * as library_module from "../library.js";
+import type * as prefs_module from "../prefs.js";
+import type * as sync_module from "../sync.js";
+import type * as watchlist_module from "../watchlist.js";
 
 /** Typed references to every query and mutation. Type-only imports: no backend code reaches the browser. */
-export const api = createApi<{ "app": typeof app_module; "inbox": typeof inbox_module; "projects": typeof projects_module; "tasks": typeof tasks_module }>();
+export const api = createApi<{ "app": typeof app_module; "catalog": typeof catalog_module; "home": typeof home_module; "imports": typeof imports_module; "library": typeof library_module; "prefs": typeof prefs_module; "sync": typeof sync_module; "watchlist": typeof watchlist_module }>();
