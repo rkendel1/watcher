@@ -1,5 +1,6 @@
 {
-  "name": "Tasks",
-  "bundleIdentifier": "dev.feltkit.example.tasks",
-  "scheme": "feltkit-tasks"
+  "name": "Watchwell",
+  "bundleIdentifier": "app.watchwell.tv",
+  "package": "app.watchwell.tv",
+  "scheme": "watchwell"
 }
