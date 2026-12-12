@@ -96,8 +96,11 @@ ANDROID_HOME=/path/to/android-sdk node scripts/build-firetv.mjs --compile
 the 320×180 launcher banner (`android:banner`), landscape. FeltKit's `native.json` has no way to add these, which is
 why the plugin is applied by the script; always build the TV app through it.
 
-Android SDK needs: platform `android-37.0`, build-tools `37.0.0`, NDK `27.1.12297006`, JDK 17+ (the versions React
-Native in FeltKit's pinned Expo set asks for).
+Android SDK needs: platform `android-37.0`, build-tools `37.0.0`, NDK `27.1.12297006` (the versions React Native in
+FeltKit's pinned Expo set asks for), and **a JDK 17 installed** — React Native's Gradle plugin builds with a Java 17
+toolchain; without one Gradle tries to download it from foojay.io. Gradle also needs `repo.reactnative.dev` (React
+Native's Android libraries), Maven Central, Google's Maven and the Gradle Plugin Portal. The first build takes several
+minutes; the debug APK is about 140 MB (all four CPU architectures).
 
 Installing on a Fire TV (Settings → My Fire TV → Developer options → ADB debugging on; About → Network for the address):
 
@@ -208,7 +211,7 @@ viewport) against a live sync of 1,500 Netflix-listed titles:
   duplicates on re-import, raw provenance, corrections after commit.
 - Ownership between people, durability across restarts.
 - Fire TV app: `native/App.tsx` typechecks and compiles to a Hermes bundle through FeltKit; the generated Android
-  manifest is checked for every TV declaration by `scripts/build-firetv.mjs`.
+  manifest is checked for every TV declaration by `scripts/build-firetv.mjs`; the debug APK compiles (see below).
 
 ### Not implemented
 
@@ -228,6 +231,10 @@ viewport) against a live sync of 1,500 Netflix-listed titles:
   that needs your device and network and has not been done. Until then the native app is not complete. Unverified with
   it: D-pad focus order on Fire OS, the launcher banner, and whether `nflx://` / `netflix.com/title` links open the
   Netflix app rather than a browser on Fire OS.
-- **APK compile:** see the latest build result recorded in this section's commit.
+- **APK compile: done and checked.** `gradlew assembleDebug` produced `app-debug.apk` (package `app.watchwell.tv`,
+  min SDK 24, target 36). `aapt2 dump badging` on the APK shows a leanback-launchable activity, the TV banner,
+  `android.hardware.touchscreen` and `android.software.leanback` as not required, and native code for armeabi-v7a and
+  arm64-v8a (Fire TV devices). A release APK (embedded JavaScript) needs a deployed https instance, which does not
+  exist yet, so it was not built.
 - FeltKit's own Android path is a preview (its gap N6); the TV manifest needs this repository's plugin because
   `native.json` has no hook for it.
