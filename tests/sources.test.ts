@@ -6,7 +6,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { mergeRecords, tmdbMovieRecord, tvmazeEpisodes, tvmazeShow, wikidataSearch, USER_AGENT, type HttpPort } from "../feltkit/_sources.js";
+import { mergeRecords, tmdbMovieRecord, tvmazeEpisodes, tvmazeShow, wikidataRecord, wikidataSearch, USER_AGENT, type HttpPort } from "../feltkit/_sources.js";
 import { matchGroup } from "../shared/match.js";
 import { normalizeTitle } from "../shared/text.js";
 
@@ -112,4 +112,17 @@ test("TMDB normalizer (sample written from TMDB's documented schema, not a live 
   assert.deepEqual(t.availability, [
     { provider: "netflix", region: "US", type: "subscription", launchUrl: "https://www.themoviedb.org/movie/661374/watch?locale=US", launchKind: "aggregator", basis: "tmdb-justwatch" },
   ]);
+});
+
+test("Wikidata: a title whose only label is 'mul' (no 'en' copy) is kept, not dropped", () => {
+  // Wikidata stores many labels only under "mul"; e.g. live, Q174555 had {"mul":"Madagascar"} and no "en" label.
+  const m = new Map<string, string[]>([
+    ["type", ["Q11424"]],
+    ["labelMul", ["Madagascar"]],
+    ["netflix", ["60036202"]],
+  ]);
+  const t = wikidataRecord("Q174555", m);
+  assert.equal(t?.title, "Madagascar");
+  m.set("label", ["Madagascar (en)"]);
+  assert.equal(wikidataRecord("Q174555", m)?.title, "Madagascar (en)", "an English label wins when present");
 });

@@ -174,12 +174,16 @@ export async function wikidataDetails(http: HttpPort, endpoint: string, qids: re
   if (!qids.length) return [];
   const values = qids.map((q) => `wd:${q}`).join(" ");
   const unions = PROPS.map(([p, name]) => `{ ?item wdt:${p} ?val. BIND("${name}" AS ?prop) }`).join(" UNION ");
-  const query = `SELECT ?item ?prop ?val ?valLabel ?sl WHERE {
+  // Labels: Wikidata now keeps many labels only under "mul" (default for all languages) with no "en" copy, so read
+  // both and prefer "en". Reading "en" alone silently drops those items and the names of their people.
+  const query = `SELECT ?item ?prop ?val ?valLabel ?valMul WHERE {
   VALUES ?item { ${values} }
   { ${unions} UNION { ?item rdfs:label ?val. FILTER(LANG(?val) = "en") BIND("label" AS ?prop) }
+    UNION { ?item rdfs:label ?val. FILTER(LANG(?val) = "mul") BIND("labelMul" AS ?prop) }
     UNION { ?item schema:description ?val. FILTER(LANG(?val) = "en") BIND("description" AS ?prop) }
     UNION { ?item wikibase:sitelinks ?val. BIND("sitelinks" AS ?prop) } }
-  OPTIONAL { FILTER(isIRI(?val)) ?val rdfs:label ?valLabel. FILTER(LANG(?valLabel) = "en") }
+  OPTIONAL { ?val rdfs:label ?valLabel. FILTER(LANG(?valLabel) = "en") }
+  OPTIONAL { ?val rdfs:label ?valMul. FILTER(LANG(?valMul) = "mul") }
 }`;
   const rows = await sparql(http, endpoint, query);
   const acc = new Map<string, Map<string, string[]>>();
@@ -189,7 +193,7 @@ export async function wikidataDetails(http: HttpPort, endpoint: string, qids: re
     const raw = r.val?.value;
     if (!id || !prop || raw === undefined) continue;
     const isEntity = raw.startsWith("http://www.wikidata.org/entity/");
-    const value = prop === "type" ? qid(raw) : isEntity ? r.valLabel?.value : raw;
+    const value = prop === "type" ? qid(raw) : isEntity ? (r.valLabel?.value ?? r.valMul?.value) : raw;
     if (!value) continue;
     if (!acc.has(id)) acc.set(id, new Map());
     const m = acc.get(id)!;
@@ -218,7 +222,7 @@ export function wikidataRecord(id: string, m: Map<string, string[]>): SourceTitl
   const kinds = get("type").map((t) => WIKIDATA_TYPES[t]).filter(Boolean);
   if (!kinds.length) return null;
   const kind = kinds.includes("series") ? "series" : "movie";
-  const title = get("label")[0];
+  const title = get("label")[0] ?? get("labelMul")[0];
   if (!title) return null;
   // Publication date (P577), else start time (P580, common on series). Earliest wins: later ones are regional or
   // streaming re-releases (a 2002 film "published" on Netflix in 2024 is still a 2002 film).
