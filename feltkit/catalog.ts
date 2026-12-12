@@ -125,8 +125,14 @@ export const search = app.query({
     const personal = await personalFor(ctx.db, userId, all.map((t) => t.id));
     // Exact title first, then titles containing the words in the title, then by how widely known.
     const words = norm.split(" ").filter(Boolean);
-    const score = (t: Record<string, any>) => (t.normTitle === norm ? 1000 : 0) + (words.every((w) => t.normTitle.includes(w)) ? 100 : 0) + Math.log10(1 + t.notability) * 10;
-    const items = all
+    // A person matches when the whole query is (part of) their name: "christopher nolan" is not Christopher Lloyd + a Nolan.
+    const person = (t: Record<string, any>) => [...t.cast, ...t.directors, ...t.creators].some((n: string) => normalizeTitle(n).includes(norm));
+    const inTitle = (t: Record<string, any>) => words.every((w) => t.normTitle.includes(w) || (t.normOriginal ?? "").includes(w));
+    const score = (t: Record<string, any>) => (t.normTitle === norm ? 1000 : 0) + (person(t) ? 500 : 0) + (inTitle(t) ? 100 : 0) + Math.log10(1 + t.notability) * 10;
+    // Several words that only matched separately (across title, people and genres) are noise when better hits exist.
+    const strong = all.filter((t) => words.length < 2 || inTitle(t) || person(t));
+    const pool = strong.length ? strong : all;
+    const items = pool
       .filter((t) => matchesFilter(cardFields(t), filter as CatalogFilter, stateOf(personal, t.id)))
       .sort((a, b) => score(b) - score(a))
       .slice(0, limit)
