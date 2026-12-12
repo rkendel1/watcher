@@ -1,0 +1,5 @@
+{
+  "name": "Tasks",
+  "bundleIdentifier": "dev.feltkit.example.tasks",
+  "scheme": "feltkit-tasks"
+}
