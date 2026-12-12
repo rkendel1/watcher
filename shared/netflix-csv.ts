@@ -179,7 +179,18 @@ export interface ParsedTitle {
  * "Glass Onion: A Knives Out Mystery" → the whole string first (a movie), then "Glass Onion".
  * `episodicPrefixes`: first segments seen in several distinct titles of the same file (see groupHistory).
  */
+/**
+ * Netflix qualifies some names, "The Office (U.S.)", "Unsolved Mysteries (2020)". Catalogs name them without the
+ * qualifier, so the bare name is tried too; when that makes several titles fit, the import asks rather than guesses.
+ */
+const QUALIFIER = /\s*\(([^()]{1,24})\)$/;
 export function parseNetflixTitle(raw: string, episodicPrefixes: ReadonlySet<string> = new Set()): ParsedTitle {
+  const p = parseTitleParts(raw, episodicPrefixes);
+  const extra = p.candidates.filter((c) => QUALIFIER.test(c)).map((c) => c.replace(QUALIFIER, "").trim()).filter((c) => c && !p.candidates.includes(c));
+  return extra.length ? { ...p, candidates: [...p.candidates, ...extra] } : p;
+}
+
+function parseTitleParts(raw: string, episodicPrefixes: ReadonlySet<string>): ParsedTitle {
   const segments = raw.split(": ").map((s) => s.trim()).filter(Boolean);
   const markerAt = segments.findIndex((s, i) => i > 0 && SEASON_MARKER.test(s));
   if (markerAt > 0) {

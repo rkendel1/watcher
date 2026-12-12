@@ -40,7 +40,7 @@ export function matchGroup(
   const watchedYear = Number(group.firstWatched.slice(0, 4));
   const wanted = group.candidates.map(normalizeTitle);
   const seen = new Set<string>();
-  const ranked: Array<RankedCandidate & { rank: number; c: MatchCandidate }> = [];
+  const ranked: Array<RankedCandidate & { rank: number; c: MatchCandidate; confirmed: boolean }> = [];
 
   for (const c of catalog) {
     if (seen.has(c.id)) continue;
@@ -55,7 +55,15 @@ export function matchGroup(
     const kindFits = group.episodic ? c.kind === "series" : c.kind === "movie";
     reasons.push(kindFits ? (group.episodic ? "watched as episodes: a series" : "watched as one title: a movie") : "kind differs from how it was watched");
     if (c.netflixListed) reasons.push("listed on Netflix");
-    ranked.push({ id: c.id, reasons, ...(excluded ? { excluded } : {}), rank: at * 10 + (kindFits ? 0 : 5) + (c.netflixListed ? 0 : 1), c });
+    // Matched only after dropping a Netflix qualifier ("The Office (U.S.)" → "The Office"): the qualifier must agree.
+    const qualifier = group.candidates.map((n) => n.match(/^(.*?)\s*\(([^()]+)\)$/)).find((m) => m && normalizeTitle(m[1]!) === wanted[at])?.[2];
+    let confirmed = true;
+    if (qualifier !== undefined) {
+      const year = /^\d{4}$/.test(qualifier) ? Number(qualifier) : undefined;
+      confirmed = year !== undefined && c.year === year;
+      reasons.push(confirmed ? `released ${year}, as Netflix's "(${qualifier})" says` : `Netflix calls it "(${qualifier})"; check this is the right one`);
+    }
+    ranked.push({ id: c.id, reasons, ...(excluded ? { excluded } : {}), rank: at * 10 + (kindFits ? 0 : 5) + (c.netflixListed ? 0 : 1), c, confirmed });
   }
 
   ranked.sort((a, b) => a.rank - b.rank);
@@ -66,6 +74,9 @@ export function matchGroup(
   const pool = best.length ? best : plausible;
   const top = pool.length ? pool.filter((r) => Math.floor(r.rank / 10) === Math.floor(pool[0]!.rank / 10)) : [];
 
+  if (top.length === 1 && !top[0]!.confirmed) {
+    return { status: "ambiguous", suggested: top[0]!.id, candidates: ranked.map(strip), basis: top[0]!.reasons.join("; ") };
+  }
   if (top.length === 1) {
     return { status: "matched", titleId: top[0]!.id, candidates: ranked.map(strip), basis: top[0]!.reasons.join("; ") };
   }

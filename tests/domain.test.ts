@@ -185,3 +185,21 @@ test("recommendations exclude finished, abandoned, dismissed and started titles,
   const funny = recommend(cards, signals, prefs, { count: 10, year: 2026, moods: ["Funny"] });
   assert.deepEqual(funny.map((r) => r.id), ["comedy"]);
 });
+
+test("Netflix qualifiers: 'The Office (U.S.)' is also tried as 'The Office'", () => {
+  const p = parseNetflixTitle("The Office (U.S.): Season 2: The Dundies");
+  assert.deepEqual(p.candidates, ["The Office (U.S.)", "The Office"]);
+  assert.equal(p.season, 2);
+  assert.deepEqual(parseNetflixTitle("Madagascar").candidates, ["Madagascar"]);
+});
+
+test("matching: a title found only by dropping Netflix's qualifier goes to review unless a year qualifier agrees", () => {
+  const office = (id: string, year: number) => ({ id, title: "The Office", kind: "series" as const, normTitles: [normalizeTitle("The Office")], year, netflixListed: true });
+  const us = matchGroup({ candidates: ["The Office (U.S.)", "The Office"], episodic: true, firstWatched: "2023-02-20" }, [office("uk", 2001)]);
+  assert.equal(us.status, "ambiguous", "only the UK show is in the catalog: it must not be matched silently");
+  assert.equal(us.suggested, "uk");
+  const dated = matchGroup({ candidates: ["Unsolved Mysteries (2020)", "Unsolved Mysteries"], episodic: true, firstWatched: "2021-01-01" }, [
+    { id: "um", title: "Unsolved Mysteries", kind: "series", normTitles: [normalizeTitle("Unsolved Mysteries")], year: 2020, netflixListed: true },
+  ]);
+  assert.equal(dated.status, "matched");
+});
