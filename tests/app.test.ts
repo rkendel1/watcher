@@ -117,7 +117,7 @@ test("viewing state and progress: transitions, progress on cards, and filtering 
     assert.equal(fresh.items.length, 2);
 
     const lib = await ada.query(api.library.list, {});
-    const g = lib.items.find((i: any) => i.card.id === glass);
+    const g = lib.items.find((i: any) => i.card.id === glass)!;
     assert.equal(g.entry.state, "completed");
     assert.ok(g.entry.completedAt && g.entry.startedAt);
 
@@ -173,7 +173,7 @@ test("Netflix import: matching, ambiguity review, conservative states, no duplic
     assert.deepEqual([created.matched, created.ambiguous, created.unmatched], [2, 1, 1]);
 
     let review = await ada.query(api.imports.get, { importId: created.importId });
-    const office = review.groups.find((g: any) => g.name === "The Office");
+    const office = review.groups.find((g: any) => g.name === "The Office")!;
     assert.equal(office.status, "ambiguous");
     assert.equal(office.candidates.length, 2);
     assert.equal(office.suggested, null, "both are on Netflix: the person decides");
@@ -183,11 +183,11 @@ test("Netflix import: matching, ambiguity review, conservative states, no duplic
     assert.equal(result.pendingReview, 2);
 
     const lib = await ada.query(api.library.list, {});
-    const oz = lib.items.find((i: any) => i.card.id === ozark);
+    const oz = lib.items.find((i: any) => i.card.id === ozark)!;
     assert.equal(oz.entry.state, "in_progress");
     assert.equal(oz.entry.basis, "imported");
-    assert.deepEqual([oz.card.progress.season, oz.card.progress.episode, oz.card.progress.episodeTitle], [1, 2, "Blue Cat"]);
-    const gl = lib.items.find((i: any) => i.card.title.startsWith("Glass Onion"));
+    assert.deepEqual([oz.card.progress!.season, oz.card.progress!.episode, oz.card.progress!.episodeTitle], [1, 2, "Blue Cat"]);
+    const gl = lib.items.find((i: any) => i.card.title.startsWith("Glass Onion"))!;
     assert.notEqual(gl.entry.state, "completed", "appearing in history is not finishing it");
     assert.equal(gl.entry.basis, "unconfirmed");
     const home = await ada.query(api.home.overview, {});
@@ -195,7 +195,7 @@ test("Netflix import: matching, ambiguity review, conservative states, no duplic
     assert.ok(!home.continueWatching.some((c: any) => c.id === gl.card.id), "unconfirmed titles are asked about, not listed as in progress");
 
     // Resolve the ambiguous group: the US Office (2005).
-    const us = office.candidates.find((c: any) => c.card.year === 2005);
+    const us = office.candidates.find((c: any) => c.card.year === 2005)!;
     await ada.mutation(api.imports.choose, { groupId: office.id, titleId: us.id });
     // Re-import the same file: nothing is added twice.
     const again = await ada.mutation(api.imports.create, { fileName: "NetflixViewingHistory.csv", text: HISTORY });
@@ -205,9 +205,9 @@ test("Netflix import: matching, ambiguity review, conservative states, no duplic
 
     // Correct a committed match: the Office events move to the UK series and the wrong entry disappears.
     review = await ada.query(api.imports.get, { importId: created.importId });
-    const uk = office.candidates.find((c: any) => c.card.year === 2001);
+    const uk = office.candidates.find((c: any) => c.card.year === 2001)!;
     await ada.mutation(api.imports.commit, { importId: (await ada.mutation(api.imports.create, { fileName: "x.csv", text: HISTORY })).importId }); // a third import: still nothing new
-    const officeGroup = review.groups.find((g: any) => g.name === "The Office");
+    const officeGroup = review.groups.find((g: any) => g.name === "The Office")!;
     assert.equal(officeGroup.status, "confirmed");
     // Commit the confirmed group through a fresh import of just those rows, then correct it.
     const only = await ada.mutation(api.imports.create, { fileName: "office.csv", text: ["Title,Date", '"The Office: Season 2: The Dundies","1/6/24"'].join("\n") });
@@ -256,7 +256,7 @@ test("recommendations: a short explained list that leaves out watched, started a
     assert.ok(!ids.includes(ozark) && !ids.includes(glass));
     assert.equal(ids.length, 2, "the two Offices remain");
     assert.ok(recs.items.every((c: any) => c.reasons?.length), "each pick says why");
-    assert.ok(recs.items[0].reasons.some((r: string) => /Comedy|Netflix/.test(r)));
+    assert.ok(recs.items[0]!.reasons!.some((r: string) => /Comedy|Netflix/.test(r)));
     const movies = await ada.query(api.home.tonight, { kind: "movie" });
     assert.equal(movies.items.length, 0);
   } finally {
@@ -299,7 +299,7 @@ test("durability: the personal library survives a restart", async () => {
     await t.restart();
     const lib = await t.as("ada").query(api.library.list, {});
     assert.equal(lib.items[0].entry.notes, "Keep going");
-    assert.equal(lib.items[0].card.progress.season, 3);
+    assert.equal(lib.items[0]!.card.progress!.season, 3);
   } finally {
     await t.close();
   }
